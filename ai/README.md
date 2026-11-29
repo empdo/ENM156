@@ -4,12 +4,15 @@ Vi har gjort en första modell som känner igen ljud från skruvmonteringen. Vi 
 
 ## Ljuden
 
-| Klass | Vad den betyder | Status |
-|---|---|---|
-| `felm4` | M4 är fel | `fault1` |
-| `korrm4` | M4 är korrekt | `normal` |
-| `medm8` | M8 finns med | `normal` |
-| `utanm8` | M8 saknas | `fault2` |
+| Klass | Vad den betyder | Status | Text i gränssnittet |
+|---|---|---|---|
+| `felm4` | M4 skruvas åt fel håll | `fault1` | Skruvar åt fel håll |
+| `korrm4` | M4 är korrekt | `normal` | OK |
+| `medm8` | M8 finns med | `normal` | OK |
+| `utanm8` | M8 saknas | `fault2` | Saknar skruv |
+
+Servern skickar `{"status": "fault2", "text": "Saknar skruv"}`: statusen bestämmer färgen,
+texten visas. Texterna finns i `STATUS_NAMES` i `ai/status_mapping.py`.
 
 Vi har förberett `bakgrund` som `idle`. Den är inte med i den tränade modellen eftersom vi inte hade sådana ljud när vi tränade.
 
@@ -57,10 +60,41 @@ python3 ai/predict.py SOKVAG_TILL_LJUDFIL.wav
 
 Byt ut filnamnet mot en riktig WAV fil. Programmet visar vilken klass modellen tror att ljudet tillhör och vilken status den får.
 
-`ai/send_to_ui.py` kan skicka resultat från sparade WAV filer till testgränssnittet i `ui`. Det är inte en färdig lösning för mikrofoninspelning på Pi.
-
 ## Det som återstår
 
-Modellen är inte testad på Pi än. Vi behöver också träna om när bakgrundsljuden är färdiga. Testresultatet behöver tolkas försiktigt eftersom flera klipp kan komma från samma ursprungliga inspelning. Modellen missade fyra fel i vår testuppdelning.
+Modellen är inte testad på Pi än. Vi behöver också träna om när bakgrundsljuden är färdiga. Modellen missade fyra fel i vår testuppdelning.
 
 När modellen kopplas till Pi behöver ljudet behandlas på samma sätt som under träningen. Pi gruppen behöver också kontrollera hastighet och minnesanvändning innan vi kan avgöra om modellen behöver göras mindre.
+
+## Förbättrad modell: en bedömning per skruvdragning (2026-11-28)
+
+Den första modellen klassade 2 s klipp. Den nya versionen hittar varje skruvdragning och
+bedömer den en gång. Resultat på inspelningar som modellen inte tränats på finns i
+`ai/artifacts/performance.md` (skapas av `ai/evaluate.py`).
+
+| Per skruv, sessioner modellen inte hört | Gamla modellen | Nya modellen |
+|---|---:|---:|
+| Rätt klass | 82,6 % | **96,4 %** |
+| Falska larm | 17,9 % | 1,2 % |
+| Missade fel | 9,3 % | 1,9 % |
+
+Vad som ändrats:
+
+- **Buggar:** `train_model.py` (odefinierat namn `klipp`); `UI/pi_server.py` tar nu emot `idle`
+  och `uncertain` och kan skicka felets namn som text.
+- **Händelser i stället för 2 s fönster:** `detector.py` hittar skruvdragningen på nivån i
+  2–7,5 kHz (motorns ljud; rumble och tal ligger lägre). Samma kod klipper träningsdatan
+  (`events.py`) och ska användas live på Pi:n, så modellen tränas på samma sorts ljud som den hör.
+- **Egenskaper som inte beror på var i ljudet skruvdragningen sker** (`event_features.py`):
+  per mel-band medel, spridning, första 0,5 s, sista 0,5 s och förändring mellan ramar.
+- **Logistic Regression** (ExtraTrees ger sällan sannolikheter över tröskeln) och
+  **"osäker"** under 0,7.
+- **Utvärdering per session** (korsvalidering i `train_events.py`, hela kedjan i `evaluate.py`).
+- **`bakgrund`/`other`:** spela in tal, bakgrund och andra verktyg i en sådan mapp; den blir
+  en "inte skruvdragaren"-klass och blandas in som bakgrundsljud i träningen.
+
+```bash
+python3 ai/train_events.py                 # korsvalidering + artifacts/event_model.joblib
+python3 ai/predict.py FIL.wav              # varje skruvdragning i filen (--legacy: gamla modellen)
+python3 ai/evaluate.py --room MAPP_MED_RUMSLJUD   # jämförelse gammal/ny -> artifacts/performance.md
+```

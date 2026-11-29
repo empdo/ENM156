@@ -1,0 +1,206 @@
+{
+  "data_source": "/home/emil/dev/enm156/audio_augmentation/audio_samples",
+  "events": {
+    "felm4": 17,
+    "korrm4": 28,
+    "medm8": 56,
+    "utanm8": 37
+  },
+  "sessions_without_event": [
+    [
+      "medm8",
+      "d5d134ec"
+    ],
+    [
+      "utanm8",
+      "239219d6"
+    ],
+    [
+      "utanm8",
+      "61015b89"
+    ],
+    [
+      "utanm8",
+      "f309f0eb"
+    ]
+  ],
+  "copies": 4,
+  "threshold": 0.7,
+  "models": {
+    "ExtraTrees": {
+      "events": 414,
+      "accuracy": 0.9637681159420289,
+      "per_class": {
+        "felm4": {
+          "precision": 0.9411764705882353,
+          "recall": 0.9411764705882353
+        },
+        "korrm4": {
+          "precision": 0.9878048780487805,
+          "recall": 0.9642857142857143
+        },
+        "medm8": {
+          "precision": 0.953757225433526,
+          "recall": 0.9821428571428571
+        },
+        "utanm8": {
+          "precision": 0.9722222222222222,
+          "recall": 0.9459459459459459
+        }
+      },
+      "confusion_matrix": [
+        [
+          48,
+          1,
+          2,
+          0
+        ],
+        [
+          3,
+          81,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          165,
+          3
+        ],
+        [
+          0,
+          0,
+          6,
+          105
+        ]
+      ],
+      "with_threshold_0.7": {
+        "correct": 0.9057971014492754,
+        "uncertain": 0.09420289855072464,
+        "status_correct": 0.9057971014492754,
+        "missed_faults": 0.0,
+        "false_alarms": 0.0
+      },
+      "threshold_table": [
+        {
+          "threshold": 0.0,
+          "answered": 1.0,
+          "correct_of_answered": 0.9637681159420289
+        },
+        {
+          "threshold": 0.5,
+          "answered": 0.9782608695652174,
+          "correct_of_answered": 0.9851851851851852
+        },
+        {
+          "threshold": 0.6,
+          "answered": 0.9444444444444444,
+          "correct_of_answered": 1.0
+        },
+        {
+          "threshold": 0.7,
+          "answered": 0.9057971014492754,
+          "correct_of_answered": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "answered": 0.8454106280193237,
+          "correct_of_answered": 1.0
+        },
+        {
+          "threshold": 0.9,
+          "answered": 0.7125603864734299,
+          "correct_of_answered": 1.0
+        }
+      ]
+    },
+    "LogisticRegression": {
+      "events": 414,
+      "accuracy": 0.9903381642512077,
+      "per_class": {
+        "felm4": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "korrm4": {
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "medm8": {
+          "precision": 0.9880952380952381,
+          "recall": 0.9880952380952381
+        },
+        "utanm8": {
+          "precision": 0.9819819819819819,
+          "recall": 0.9819819819819819
+        }
+      },
+      "confusion_matrix": [
+        [
+          51,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          84,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          166,
+          2
+        ],
+        [
+          0,
+          0,
+          2,
+          109
+        ]
+      ],
+      "with_threshold_0.7": {
+        "correct": 0.9782608695652174,
+        "uncertain": 0.021739130434782608,
+        "status_correct": 0.9782608695652174,
+        "missed_faults": 0.0,
+        "false_alarms": 0.0
+      },
+      "threshold_table": [
+        {
+          "threshold": 0.0,
+          "answered": 1.0,
+          "correct_of_answered": 0.9903381642512077
+        },
+        {
+          "threshold": 0.5,
+          "answered": 1.0,
+          "correct_of_answered": 0.9903381642512077
+        },
+        {
+          "threshold": 0.6,
+          "answered": 0.9830917874396136,
+          "correct_of_answered": 0.9975429975429976
+        },
+        {
+          "threshold": 0.7,
+          "answered": 0.9782608695652174,
+          "correct_of_answered": 1.0
+        },
+        {
+          "threshold": 0.8,
+          "answered": 0.9782608695652174,
+          "correct_of_answered": 1.0
+        },
+        {
+          "threshold": 0.9,
+          "answered": 0.9782608695652174,
+          "correct_of_answered": 1.0
+        }
+      ]
+    }
+  },
+  "chosen": "LogisticRegression"
+}
