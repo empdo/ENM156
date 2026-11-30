@@ -20,7 +20,18 @@ from pi_server import StatusServer
 
 RATE = 16000
 BLOCKSIZE = 1600          # 0.1 sekunder
-DEVICE = 2               # Blue Snowball på vår Pi
+def find_blue_snowball():
+    for index, device in enumerate(sd.query_devices()):
+        name = str(device["name"])
+        if device["max_input_channels"] > 0 and "snowball" in name.lower():
+            print(f"Mikrofon hittad: {name}")
+            return index
+
+    raise RuntimeError(
+        "Blue Snowball hittades inte. Kontrollera att mikrofonen ar inkopplad."
+    )
+
+DEVICE = find_blue_snowball()
 
 audio_queue = queue.Queue(maxsize=100)
 
