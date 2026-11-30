@@ -30,6 +30,8 @@
     #status.normal { background: #2e7d32; }
     #status.fault1 { background: #ef6c00; }
     #status.fault2 { background: #c62828; }
+    #status.idle { background: #455a64; }
+    #status.uncertain { background: #757575; }
     #connection { font-size: 0.9rem; color: #aaa; }
     #connection.ok { color: #81c784; }
     form { display: flex; gap: 8px; }
@@ -47,8 +49,10 @@
   <script>
     const LABELS = {
       normal: "Normal operation",
-      fault1: "Fault 1",
-      fault2: "Fault 2",
+      fault1: "Skruvar åt fel håll",
+      fault2: "Saknar skruv",
+      idle: "Idle",
+      uncertain: "Uncertain – check the screw",
     };
 
     const statusEl = document.getElementById("status");
@@ -75,8 +79,8 @@
       };
 
       ws.onmessage = (event) => {
-        const { status } = JSON.parse(event.data);
-        statusEl.textContent = LABELS[status] || `Unknown: ${status}`;
+        const { status, text } = JSON.parse(event.data);
+        statusEl.textContent = text || LABELS[status] || `Unknown: ${status}`;
         statusEl.className = status;
       };
 

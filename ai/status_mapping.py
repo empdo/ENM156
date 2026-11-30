@@ -9,8 +9,16 @@ LABEL_TO_STATUS = {
 }
 
 
+# Text that is shown in the UI for each status
+STATUS_NAMES = {
+    "normal": "OK",
+    "fault1": "Skruvar åt fel håll",   # felm4
+    "fault2": "Saknar skruv",          # utanm8
+    "idle": "Inaktiv",
+    "uncertain": "Osäker – kontrollera skruven",
+}
+
+
 def interpret_prediction(prediction):
     status = LABEL_TO_STATUS.get(prediction, "uncertain")
-    names = {"normal": "OK", "fault1": "FEL M4", "fault2": "FEL M8",
-             "idle": "INAKTIV", "uncertain": "OSÄKER"}
-    return {"label": prediction, "status": status, "meaning": names[status]}
+    return {"label": prediction, "status": status, "meaning": STATUS_NAMES[status]}

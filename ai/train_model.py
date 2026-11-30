@@ -24,7 +24,7 @@ def recording_info(path):
 
 def split_class(files, rng):
     groups = defaultdict(list)
-    for path in klipp:
+    for path in files:
         groups[recording_info(path)[0]].append(path)
     targets = np.array([0.70, 0.15, 0.15]) * len(files)
     names = ('train','val','test')

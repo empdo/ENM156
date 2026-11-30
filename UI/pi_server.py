@@ -4,8 +4,8 @@ example:
 
     server = StatusServer(port=8765)
     server.start()              # runs in a background thread
-    server.fault("fault1")
-    server.fault("normal")
+    server.set_status("fault2", "Saknar skruv")   # status (colour) + text shown in the UI
+    server.normal()
     server.stop()
 """
 
@@ -18,14 +18,18 @@ import websockets
 NORMAL = "normal"
 FAULT1 = "fault1"
 FAULT2 = "fault2"
-VALID_STATUSES = (NORMAL, FAULT1, FAULT2)
+IDLE = "idle"            # nothing to classify (e.g. background), see ai/status_mapping.py
+UNCERTAIN = "uncertain"  # the model is not sure; check the screw
+VALID_STATUSES = (NORMAL, FAULT1, FAULT2, IDLE, UNCERTAIN)
 
 
 class StatusServer:
-    def __init__(self, host="0.0.0.0", port=8765):
+    def __init__(self, host="0.0.0.0", port=8765, statuses=VALID_STATUSES):
         self.host = host
         self.port = port
+        self.statuses = tuple(statuses)
         self.status = NORMAL
+        self.text = None
         self._clients = set()
         self._loop = None
         self._thread = None
@@ -47,13 +51,14 @@ class StatusServer:
         self._thread = None
         self._ready.clear()
 
-    def set_status(self, status):
-        if status not in VALID_STATUSES:
-            raise ValueError(f"Invalid status {status!r}, expected one of {VALID_STATUSES}")
-        if status == self.status:
+    def set_status(self, status, text=None):
+        """status decides the colour in the UI; text (optional) is shown instead of the default label."""
+        if status not in self.statuses:
+            raise ValueError(f"Invalid status {status!r}, expected one of {self.statuses}")
+        if status == self.status and text == self.text:
             return
-        self.status = status
-        print(f"Status -> {status}")
+        self.status, self.text = status, text
+        print(f"Status -> {status}" + (f" ({text})" if text else ""))
         if self._loop is not None:
             self._loop.call_soon_threadsafe(self._broadcast, self._message())
 
@@ -67,7 +72,10 @@ class StatusServer:
         self.set_status(FAULT2)
 
     def _message(self):
-        return json.dumps({"status": self.status})
+        message = {"status": self.status}
+        if self.text:
+            message["text"] = self.text
+        return json.dumps(message, ensure_ascii=False)
 
     def _broadcast(self, message):
         websockets.broadcast(self._clients, message)
