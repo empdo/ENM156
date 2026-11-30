@@ -24,8 +24,10 @@ How it works, every 20 ms frame:
   - Each event includes `pre` seconds before the start and `hang` seconds after the end,
     so the attack and the final click/stall are inside the event.
 
-Loudness alone can't tell a screwdriver from someone talking; the classifier decides
-that afterwards (Speech score and the optional "other" class).
+Loudness alone can't tell a screwdriver from someone talking: loud speech or other noise
+in the band also becomes an event. Only if a `bakgrund` / `other` class has been recorded
+and trained can the model reject it; otherwise it is classified as one of the screw classes
+(or "uncertain" if the model isn't sure).
 """
 from collections import deque
 
