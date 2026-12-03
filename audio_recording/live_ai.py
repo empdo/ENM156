@@ -1,5 +1,6 @@
 import sys
 import queue
+import time
 from pathlib import Path
 
 import joblib
@@ -16,10 +17,12 @@ from detector import MotorDetector
 from event_features import features_from_event
 from events import to_model_rate
 from status_mapping import STATUS_NAMES, interpret_prediction
+from yamnet_gate import CLASSES_FILE, YamnetGate
 from pi_server import StatusServer
 
 RATE = 16000
 BLOCKSIZE = 1600          # 0.1 sekunder
+RESET_SECONDS = 5.0       # så länge ett resultat visas innan UI:t går tillbaka till "Väntar på ljud"
 def find_blue_snowball():
     for index, device in enumerate(sd.query_devices()):
         name = str(device["name"])
@@ -41,14 +44,25 @@ threshold = float(saved["threshold"])
 
 detector = MotorDetector(RATE)
 
+# YAMNet kollar att en hög händelse verkligen är skruvdragaren (--no-yamnet stänger av)
+gate = None
+if "--no-yamnet" not in sys.argv:
+    if CLASSES_FILE.exists():
+        gate = YamnetGate()
+    else:
+        print(f"YAMNet av: {CLASSES_FILE} saknas (kör ./ai/run.sh yamnet)")
+
 print("Värmer upp AI...")
 _dummy = np.zeros(RATE, dtype=np.float32)
 model.predict_proba(features_from_event(_dummy)[None])
+if gate is not None:
+    gate.check(_dummy)
 print("AI redo.")
 
 server = StatusServer(port=8765)
 server.start()
 server.set_status("idle", "Väntar på ljud")
+last_result = None        # time.monotonic() när senaste resultatet visades
 
 
 def audio_callback(indata, frames, time_info, status):
@@ -63,6 +77,15 @@ def audio_callback(indata, frames, time_info, status):
 
 def classify_event(audio):
     audio16 = to_model_rate(audio, RATE)
+
+    if gate is not None:
+        heard = gate.check(audio16)
+        if not heard["passed"]:
+            # Inte skruvdragaren: UI:t fortsätter visa förra skruvens resultat
+            name, score = heard["heard"][0]
+            print(f"ignorerad | {STATUS_NAMES['not_screwdriver']} | hörde {name} {score:.0%}")
+            return
+
     features = features_from_event(audio16)[None]
 
     probabilities = model.predict_proba(features)[0]
@@ -86,7 +109,9 @@ def classify_event(audio):
         f"{label} | "
         f"{confidence:.1%}"
     )
+    global last_result
     server.set_status(result["status"], result["meaning"])
+    last_result = time.monotonic()
 
 
 print("Live AI startad")
@@ -109,6 +134,12 @@ try:
 
             for event in detector.process(chunk):
                 classify_event(event["audio"])
+
+            # Tillbaka till väntläge när inget nytt hänt på RESET_SECONDS
+            if (last_result is not None and not detector.active
+                    and time.monotonic() - last_result >= RESET_SECONDS):
+                server.set_status("idle", "Väntar på ljud")
+                last_result = None
 
 except KeyboardInterrupt:
     server.stop()

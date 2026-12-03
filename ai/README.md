@@ -98,3 +98,42 @@ python3 ai/train_events.py                 # korsvalidering + artifacts/event_mo
 python3 ai/predict.py FIL.wav              # varje skruvdragning i filen (--legacy: gamla modellen)
 python3 ai/evaluate.py --room MAPP_MED_RUMSLJUD   # jämförelse gammal/ny -> artifacts/performance.md
 ```
+
+## YAMNet: är det verkligen skruvdragaren? (2026-12-03)
+
+Detektorn startar en händelse bara på ljudnivå, så högt tal, ett tappat verktyg eller en
+annan maskin blir också en händelse. Nu kontrolleras varje händelse med
+[YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet)
+(Googles förtränade modell, 521 ljudklasser från AudioSet) innan den klassas. Bara om YAMNet
+hör någon av de klasser som våra egna inspelningar får går händelsen vidare till
+skruvmodellen. Annars blir statusen `idle` med texten "Inte skruvdragaren".
+
+`yamnet_survey.py` kör YAMNet på alla händelser i träningsdatan och väljer klasserna. Så här
+klassas våra inspelningar (andel händelser med klassen bland YAMNets fem bästa):
+
+| Mapp | Vanligaste YAMNet-klasser |
+|---|---|
+| `felm4` | Ratchet, pawl 100 %, Gears 100 %, Mechanisms 100 %, Camera 71 % |
+| `korrm4` | Tools 86 %, Mechanisms 75 %, Ratchet, pawl 50 %, Inside, small room 50 % |
+| `medm8` | Mechanisms 89 %, Tools 75 %, Ratchet, pawl 68 %, Power tool 52 % |
+| `utanm8` | Tools 89 %, Power tool 76 %, Drill 70 %, Ratchet, pawl 68 % |
+
+Tillåtna klasser blev Tools, Mechanisms, Ratchet, pawl, Gears, Power tool, Drill, Camera,
+Wood, Sewing machine, Engine och Printer (rums-, tal- och musikklasser räknas aldrig).
+Tröskeln 0,18 är vald så att 98 % av skruvhändelserna går igenom (135 av 138).
+Allt sparas i `ai/artifacts/yamnet_classes.json`.
+
+YAMNet körs som TFLite (`ai-edge-litert`, fungerar på Pi:n). Modellen (4 MB) laddas ner av
+`./ai/run.sh setup` till `ai/artifacts/yamnet/`.
+
+```bash
+./ai/run.sh yamnet                          # välj klasser och tröskel igen (t.ex. efter nya inspelningar)
+./ai/run.sh yamnet --classes "Tools" "Drill" "Power tool"   # välj klasserna själv
+./ai/run.sh predict FIL.wav                 # med YAMNet-kontroll (svaret visar vad YAMNet hörde)
+./ai/run.sh predict FIL.wav --no-yamnet     # utan kontroll
+```
+
+Inte testat än: vi har inga inspelningar av tal eller andra verktyg, så vi vet inte hur
+många sådana händelser som stoppas. När en `bakgrund`-mapp finns visar
+`./ai/run.sh yamnet` hur många av dess händelser som felaktigt släpps igenom. Live på Pi:n
+ska `YamnetGate.check()` anropas på varje händelse från `MotorDetector` innan skruvmodellen.

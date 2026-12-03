@@ -15,3 +15,6 @@ augmented_audio/
 .idea/
 *.swp
 .DS_Store
+
+# YAMNet model, downloaded by ./ai/run.sh setup
+ai/artifacts/yamnet/

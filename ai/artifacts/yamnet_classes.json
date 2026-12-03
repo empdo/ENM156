@@ -1,0 +1,35 @@
+{
+  "classes": [
+    "Mechanisms",
+    "Ratchet, pawl",
+    "Tools",
+    "Gears",
+    "Power tool",
+    "Drill",
+    "Camera",
+    "Wood",
+    "Engine",
+    "Sewing machine",
+    "Printer"
+  ],
+  "threshold": 0.19382812082767487,
+  "keep": 0.98,
+  "events": {
+    "felm4": {
+      "events": 27,
+      "passed": 27
+    },
+    "korrm4": {
+      "events": 28,
+      "passed": 27
+    },
+    "medm8": {
+      "events": 56,
+      "passed": 55
+    },
+    "utanm8": {
+      "events": 37,
+      "passed": 36
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "session_id": "fc357ac1",
+  "started_utc": "2026-12-03T10:34:44.285996+00:00",
+  "feature": "felm4",
+  "sample_rate_hz": 48000,
+  "channels": 1,
+  "format": "PCM_16",
+  "requested_clip_seconds": 2.0,
+  "target_frames": 96000,
+  "overlap_seconds": 1.5,
+  "overlap_frames": 72000,
+  "device_index": null,
+  "final_clip": "discard",
+  "padding_frames": 0,
+  "status": "stopped",
+  "clips_saved": 2,
+  "frames_saved": 192000,
+  "last_clip": {
+    "filename": "felm4_fc357ac1_000002.wav",
+    "frames": 96000,
+    "recorded_frames": 96000,
+    "padding_frames": 0
+  },
+  "error": null,
+  "ended_utc": "2026-12-03T10:34:46.924659+00:00",
+  "discarded_tail_frames": 3904
+}

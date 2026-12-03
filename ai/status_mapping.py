@@ -15,6 +15,7 @@ STATUS_NAMES = {
     "fault1": "Skruvar åt fel håll",   # felm4
     "fault2": "Saknar skruv",          # utanm8
     "idle": "Inaktiv",
+    "not_screwdriver": "Inte skruvdragaren",   # loud, but YAMNet heard something else
     "uncertain": "Osäker – kontrollera skruven",
 }
 

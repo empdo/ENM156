@@ -3,12 +3,12 @@
 #
 #   ./ai/run.sh setup                    create .venv and install everything (run once)
 #   ./ai/run.sh train                    retrain the event model from audio_augmentation/audio_samples
-#   ./ai/run.sh predict rec.wav          judge every screwing action in a wav file
+#   ./ai/run.sh yamnet                   choose which YAMNet sounds count as the screwdriver
+#   ./ai/run.sh predict rec.wav          judge every screwing action in a wav file (--no-yamnet: skip the check)
+#   ./ai/run.sh live                     listen to the Blue Snowball and show results in the UI (--no-yamnet)
 #   ./ai/run.sh evaluate --room DIR      compare the old and new model -> ai/artifacts/performance.md
 #   ./ai/run.sh test                     check the status mapping
 #
-# Live listening on the Pi (microphone -> model -> UI) is not part of this folder;
-# see ai/EJ_IMPLEMENTERAT.md for how to use the model there.
 # Another venv can be used with VENV=/path/to/venv ./ai/run.sh ...
 set -euo pipefail
 
@@ -45,17 +45,27 @@ case "$cmd" in
         echo "== Installing ai/requirements.txt"
         "$PY" -m pip install --upgrade pip >/dev/null
         "$PY" -m pip install -r ai/requirements.txt
-        "$PY" -c "import librosa, sklearn, soundfile, websockets; print('OK: environment ready (scikit-learn', sklearn.__version__ + ')')"
+        "$PY" -c "import ai_edge_litert, librosa, sounddevice, sklearn, soundfile, websockets; print('OK: environment ready (scikit-learn', sklearn.__version__ + ')')"
+        echo "== Downloading YAMNet"
+        (cd ai && "$PY" -c "import yamnet_gate; yamnet_gate.download_model()")
         echo "Next:  ./ai/run.sh train   (a model saved with another scikit-learn version may not load)"
         ;;
     train)
         need_venv
         "$PY" ai/train_events.py "$@"
         ;;
+    yamnet)
+        need_venv
+        "$PY" ai/yamnet_survey.py "$@"
+        ;;
     predict)
         need_venv; need_model
         [[ $# -ge 1 ]] || { echo "Usage: ./ai/run.sh predict FILE.wav" >&2; exit 1; }
         "$PY" ai/predict.py "$@"
+        ;;
+    live)
+        need_venv; need_model
+        "$PY" audio_recording/live_ai.py "$@"
         ;;
     evaluate)
         need_venv
